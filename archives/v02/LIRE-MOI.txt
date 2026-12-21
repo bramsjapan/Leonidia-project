@@ -1,0 +1,25 @@
+LEONIDA 0.2.0 • TEST DE CHARGEMENT UNIQUEMENT • Windows x64
+Branche native expérimentale séparée du prototype Luau 0.1. DLL non signée.
+Aucun menu, aucune touche F9, aucun fichier écrit. Aucune installation de VISE requise.
+Au chargement, la DLL exécute 17 contrôles sur des données fictives en mémoire
+(placement, distances, achat, revente, budget). Aucun appel au moteur.
+Si un contrôle échoue, elle refuse son chargement. Le lanceur écrit le résultat.
+
+Test solo, jeu fermé
+1. Garder la V0.1 de côté. Extraire uniquement Leonida.dll dans mods à côté
+   de vodka.exe, sans écraser un fichier existant. Ne pas désactiver l'antivirus.
+2. Actualiser Mods et activer Leonida.dll. Lancer le jeu une seule fois.
+3. Dans System > Logs, chercher Leonida.dll pour ce lancement. Résultat attendu
+   « Mod Leonida.dll loaded » ou « mod loaded » avec le nom du fichier.
+   Si erreur, relever la ligne complète avec son code. Si aucune ligne,
+   vérifier le chemin et l'activation dans Mods. Rien ne s'affiche en jeu.
+4. Jeu fermé, désactiver puis retirer uniquement Leonida.dll après le test.
+Un succès confirme le chargement, pas la disponibilité des fonctions du jeu.
+
+Référence du chargeur
+https://github.com/skuza-oss/vodka/blob/v0.8.1/apps/larp/src/mods.rs
+Version du lanceur sur le PC à confirmer. Test réel Windows et VODKA en attente.
+Reconstruction Linux avec Zig 0.13.0 dans PATH : sh build.sh
+Contrôle hors jeu avec Python 3, pefile et unicorn : python verify.py
+Ne pas utiliser python -O (désactive les assertions). Le SHA fourni concerne
+le fichier livré, une recompilation peut modifier son horodatage.

@@ -1,0 +1,150 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Leonida · Atelier</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b22;color:#e7eeed;font:15px/1.45 system-ui,sans-serif;--a:#9de4cf;--gold:#ffca89}main{max-width:1120px;padding:18px;margin:auto}header,.row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:16px}b{color:var(--a);letter-spacing:3px}h1{font:normal 31px Georgia;margin:3px 0}section,aside{min-width:0;background:#192932;border-radius:16px;padding:16px}article{display:grid;grid-template-columns:1.55fr 1fr;gap:14px}button,input,select,.btn{font:inherit;color:inherit;min-height:40px;padding:8px 11px;background:#283d47;border:1px solid #40545c;border-radius:10px;cursor:pointer;min-width:0}button:hover,.btn:hover{border-color:var(--a)}button:disabled{opacity:.42}button.on,.primary{background:var(--a);color:#15252a;font-weight:650}small,footer{font-size:13px;color:#b5c9cc}#count{margin-left:auto}#plan{display:block;width:100%;margin:12px 0;touch-action:none;border-radius:9px;background:#112128}#plan g{cursor:grab}#name{color:var(--gold);font-weight:600;overflow-wrap:anywhere}#ref{display:block;overflow-wrap:anywhere;margin-bottom:10px}#msg{color:var(--a);min-height:43px;padding-top:7px;font-size:14px}#list{max-height:490px;overflow:auto;scrollbar-color:#506c76 transparent}#list div{display:flex;gap:5px;margin:6px 0}#list button:first-child{text-align:left;flex:1;overflow-wrap:anywhere}#list small{display:block}.wide{width:100%;margin-bottom:7px}footer{margin-top:14px}pre{white-space:pre-wrap}#nums label{flex:1;font-size:12px;color:#abc4cb}#nums input{width:100%;font-size:16px;padding:6px;color:white}#nums{margin-bottom:8px}#nums label{min-width:56px}#ops button{flex:auto}a{color:var(--a)}@media(max-width:750px){article{display:block}main{padding:10px}section,aside{padding:12px}aside{margin-top:12px}button,.btn,select{font-size:14px;padding:7px 9px}#list{max-height:370px}h1{font-size:26px}}
+</style>
+<main><header><div><b>LEONIDA</b><h1>Atelier immobilier</h1><small>Plan hors jeu · 0.3 · Vue schématique</small></div>
+<div class="row"><label class="btn">Importer<input type=file id="file" accept=".json,application/json" hidden></label><button class="primary" id="save">Exporter le plan</button></div></header>
+<article><section>
+<div class="row"><select id="home" aria-label="Bien"><option>Studio</option><option>Maison</option><option>Villa</option></select><button id="undo">Annuler</button><button id="redo">Rétablir</button><small id="count"></small></div>
+<svg id="plan" viewBox="-35 -35 1070 870" aria-label="Plan de dix mètres sur huit"><defs><pattern id="grid" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M100 0H0V100" fill="none" stroke="#37505a" stroke-width="3"/></pattern></defs>
+<rect width="1000" height="800" fill="url(#grid)" stroke="#849ba0" stroke-width="7"/><path d="M390 800h160" stroke="#112128" stroke-width="13"/><path d="M390 800v-160A160 160 0 0 1 550 800" stroke="#719298" fill="none" stroke-width="3" stroke-dasharray="9 6"/><g id="scene"></g></svg>
+<div id="name"></div><small id="ref"></small>
+<div id="nums" class="row"></div>
+<div class="row" id="ops"><button id="turn">↻ 15°</button><button id="copy">Dupliquer</button><button id="del">Retirer</button><select id="step" aria-label="Grille"><option value="10">Pas 10 cm</option><option value="1">1 cm</option><option value="50">50 cm</option></select></div>
+<div id="msg" role="status">Activer JavaScript et WebAssembly dans un navigateur pour ouvrir cet atelier.</div>
+<small>Fais glisser un symbole ou touche sa destination. Une case vaut 1 m. Les trois plans de 10 × 8 m sont fictifs. Seuls les points d’ancrage identiques sont bloqués. Les dimensions réelles restent à mesurer.</small>
+</section>
+<aside><div class="row" style="justify-content:space-between;margin-bottom:12px"><b>CATALOGUE</b><small>4 774 références</small></div>
+<input class="wide" type="search" id="q" placeholder="Canapé, lit, télé, identifiant…" aria-label="Recherche">
+<div class="row"><select id="cat" style="flex:1" aria-label="Catégorie"></select><button id="fav">☆ Favoris</button></div>
+<p><small id="matches"></small></p><div id="list"></div></aside></article>
+<footer>Les symboles représentent des références communautaires à vérifier en jeu. Aucun fichier de GTA n’est inclus. Les modifications restent dans cette page jusqu’à l’export JSON. Pense à exporter avant de fermer.<details><summary>Sources et licences</summary>Catalogue VISE, extra_catalog_data.hpp, révision 8356152, dérivé de Kerosene 61d9170. <pre>CREDITS_DATA</pre></details></footer></main>
+<script>
+const $=id=>document.getElementById(id),[groups,rows]=CATALOG_DATA;
+const e=new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob('WASM_DATA'),c=>c.charCodeAt(0)))).exports;
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const dict={sofa:'Canapé',couch:'Canapé',chair:'Chaise',armchair:'Fauteuil',arm:'Accoudoir',bench:'Banc',stool:'Tabouret',table:'Table',coffee:'Café',bed:'Lit',shelf:'Étagère',shelves:'Étagères',bookcase:'Bibliothèque',desk:'Bureau',tv:'Télévision',television:'Télévision',lamp:'Lampe',light:'Lumière',floor:'Sol',wall:'Mur',plant:'Plante',pot:'Pot',potted:'En pot',tree:'Arbre',fan:'Ventilateur',fridge:'Frigo',microwave:'Micro-ondes',cabinet:'Meuble',storage:'Rangement',drawers:'Tiroirs',cushion:'Coussin',garden:'Jardin',dining:'Repas',wood:'Bois',metal:'Métal',wicker:'Osier',plastic:'Plastique',small:'Petit',large:'Grand',side:'Appoint',modern:'Moderne',office:'Bureau',pool:'Billard',painting:'Tableau',picture:'Image',frame:'Cadre',mirror:'Miroir',door:'Porte',window:'Fenêtre',rug:'Tapis',carpet:'Tapis',rub:'Rebut',rubbish:'Rebut',clock:'Horloge',books:'Livres',book:'Livre',vase:'Vase',bin:'Poubelle',box:'Boîte',glass:'Verre',toilet:'WC',sink:'Lavabo',kitchen:'Cuisine'};
+const lookup=new Map(),data=rows.map(([hash,model,title,group],i)=>{
+ const name=title.replace(/Table Coffee/gi,'Table basse').replace(/[a-z]+/gi,w=>dict[w.toLowerCase()]||w);
+ lookup.set(hash,i+1);return {id:i+1,name,group,model,hash,search:norm([hash,model,name,title].join(' '))}});
+let home=0,slot=0,only=false,stars=new Set(),drag=null;
+const tell=s=>$('msg').textContent=s;
+const get=(s,h=home)=>Array.from({length:5},(_,i)=>e.ReadItem(h,s,i));
+const all=h=>Array.from({length:64},(_,s)=>[s,...get(s,h)]).filter(a=>a[1]);
+const clamp=(x,max)=>Math.min(max,Math.max(0,x));
+function shape(m){
+ if(/sofa|couch/.test(m))return '<rect x="-105" y="-43" width="210" height="86" rx="15"/><path d="M-83 42V-19H83V42 M0-19V42"/>';
+ if(/lamp|plant|pot|light/.test(m))return '<circle r="35"/><circle r="22"/>';
+ if(/bed_/.test(m))return '<rect x="-77" y="-102" width="154" height="204" rx="9"/><path d="M-77-52H77M0-102V-52"/>';
+ if(/tv_/.test(m))return '<rect x="-80" y="-15" width="160" height="30" rx="6"/>';
+ if(/table|desk/.test(m))return '<rect x="-73" y="-38" width="146" height="76" rx="15"/>';
+ return '<rect x="-37" y="-37" width="74" height="74" rx="10"/>';
+}
+function draw(){
+ const items=all(home);$('count').textContent=items.length+' / 64';
+ $('scene').innerHTML=items.sort((a,b)=>(a[0]==slot)-(b[0]==slot)).map(([s,id,x,y,z,a])=>'<g data-s="'+s+'" transform="translate('+x+' '+y+') rotate('+a+')" fill="'+(s===slot?'#f8c587':'#80c9b8')+'" stroke="#132830" stroke-width="5">'+shape(data[id-1].model)+'<path d="M-11 -17L0 -29L11 -17" fill="none"/><text transform="rotate('+(-a)+')" y="13" text-anchor="middle" fill="#102126" stroke="none" font-size="32" font-weight="700">'+(s+1)+'</text></g>').join('');
+ const [id,...v]=get(slot),r=data[id-1];
+ $('name').textContent=r?(slot+1)+' · '+r.name:'Choisis un objet dans le catalogue';
+ $('ref').textContent=r?r.model+' · 0x'+r.hash:'Plan libre';
+ document.querySelectorAll('#nums input').forEach((el,i)=>{el.value=r?v[i]:'';el.disabled=!r});
+ for(let id of ['copy','turn','del'])$(id).disabled=!r;
+ $('home').selectedIndex=home;
+}
+function set(v){
+ if(e.SetItem(home,slot,...v))tell('Modification en mémoire · exporte pour la conserver.');
+ else tell('Position hors limites ou point déjà occupé.');
+ draw();
+}
+function add(id,base=[500,400,0,0]){
+ const free=Array.from({length:64},(_,i)=>i).find(i=>!get(i)[0]);
+ if(free===undefined)return tell('Ce bien contient déjà 64 objets.');
+ for(let n=0;n<65;n++){
+  let [x,y,z,a]=base;
+  if(n){x=100+100*((n-1)%9);y=50+100*Math.floor((n-1)/9)}
+  if(e.SetItem(home,free,id,x,y,z,a)){
+   slot=free;draw();tell('Objet ajouté au plan.');$('plan').scrollIntoView({block:'nearest'});return;
+  }
+ }
+}
+['X (cm)','Y (cm)','Z (cm)','Angle (°)'].forEach((t,i)=>{
+ const l=document.createElement('label'),el=document.createElement('input');l.textContent=t;el.type='number';el.step=1;
+ el.onchange=()=>{const v=get(slot);let n=el.valueAsNumber;if(!Number.isInteger(n)||Math.abs(n)>10000){draw();return}v[i+1]=i===3?(n%360+360)%360:n;set(v)};
+ l.append(el);$('nums').append(l)
+});
+$('home').onchange=()=>{home=$('home').selectedIndex;slot=all(home)[0]?.[0]??0;draw();tell('Plan sélectionné.')};
+$('turn').onclick=()=>{let v=get(slot);v[4]=(v[4]+15)%360;set(v)};
+$('del').onclick=()=>{e.RemoveItem(home,slot);slot=all(home)[0]?.[0]??0;draw();tell('Objet retiré.')};
+$('copy').onclick=()=>{const [id,...v]=get(slot);add(id,v)};
+['undo','redo'].forEach((id,i)=>$(id).onclick=()=>{let k=e.HistoryStep(i);if(k<0)return tell('Aucune autre modification.');home=Math.floor(k/64);slot=k%64;draw();tell(i?'Modification rétablie.':'Modification annulée.')});
+const plan=$('plan');
+function point(ev){let p=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(plan.getScreenCTM().inverse()),n=+$('step').value;return [clamp(Math.round(p.x/n)*n,1000),clamp(Math.round(p.y/n)*n,800)]}
+plan.onpointerdown=ev=>{
+ if(!ev.isPrimary)return;
+ const target=ev.target.closest('[data-s]');
+ if(target){slot=+target.dataset.s;draw()}
+ if(!get(slot)[0])return;
+ plan.setPointerCapture(ev.pointerId);
+ drag={id:ev.pointerId,start:point(ev),tap:!target};
+};
+plan.onpointermove=ev=>{
+ if(!drag||drag.id!==ev.pointerId)return;
+ const [x,y]=point(ev);
+ plan.querySelector('[data-s="'+slot+'"]').setAttribute('transform','translate('+x+' '+y+') rotate('+get(slot)[4]+')');
+};
+plan.onpointerup=ev=>{
+ if(!drag||drag.id!==ev.pointerId)return;
+ const [x,y]=point(ev),[id,,,z,a]=get(slot);
+ if(drag.tap||x!==drag.start[0]||y!==drag.start[1])set([id,x,y,z,a]);else draw();drag=null;
+};
+plan.onpointercancel=()=>{drag=null;draw()};
+$('cat').add(new Option('Toutes les catégories',-1));groups.forEach((g,i)=>$('cat').add(new Option(g,i)));$('cat').value='6';
+function render(){
+ let terms=norm($('q').value.trim()).replace(/^0x/,'').split(/\s+/),c=+$('cat').value;
+ let matches=data.filter(r=>(c<0||r.group===c)&&(!only||stars.has(r.hash))&&terms.every(w=>r.search.includes(w)));
+ $('matches').textContent=matches.length+' résultat(s) · touche un nom pour ajouter';
+ let l=$('list');l.replaceChildren();l.scrollTop=0;let limit=0;
+ function page(){
+  for(const r of matches.slice(limit,limit+50)){
+   const d=document.createElement('div'),b=document.createElement('button'),f=document.createElement('button'),m=document.createElement('small');
+   b.textContent='+ '+r.name;m.textContent=r.model;b.append(m);b.onclick=()=>add(r.id);f.textContent=stars.has(r.hash)?'★':'☆';f.setAttribute('aria-label','Favori '+r.name);
+   f.onclick=()=>{stars.has(r.hash)?stars.delete(r.hash):stars.add(r.hash);if(only)render();else f.textContent=stars.has(r.hash)?'★':'☆'};
+   d.append(b,f);l.append(d);
+  }
+  limit+=50;
+  if(limit<matches.length){let more=document.createElement('button');more.textContent='Afficher la suite';more.onclick=()=>{more.remove();page()};l.append(more)}
+ }
+ page();
+}
+$('q').oninput=()=>{if($('q').value)$('cat').value='-1';render()};$('cat').onchange=render;
+$('fav').onclick=()=>{only=!only;$('fav').classList.toggle('on',only);if(only){$('cat').value='-1';$('q').value=''}render()};
+function snapshot(){
+ return {format:'Leonida-1',favorites:[...stars],homes:[0,1,2].map(h=>all(h).map(([s,id,...v])=>[s,data[id-1].hash,...v]))}
+}
+$('save').onclick=()=>{
+ const link=document.createElement('a');link.download='Leonida-plan.json';link.href=URL.createObjectURL(new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),10000);tell('Vérifie le fichier Leonida-plan.json dans tes téléchargements.')
+};
+function restore(o){
+ e.BeginLayout();
+ try{
+  if(o.format!=='Leonida-1'||!Array.isArray(o.homes)||o.homes.length!==3||!Array.isArray(o.favorites)||o.favorites.length>rows.length||o.favorites.some(x=>!lookup.has(x)))throw Error();
+  o.homes.forEach((room,h)=>{
+   if(!Array.isArray(room)||room.length>64)throw Error();
+   for(const a of room){
+    if(!Array.isArray(a)||a.length!==6)throw Error();
+    const [s,hash,...v]=a;
+    if(![s,...v].every(n=>Number.isInteger(n)&&Math.abs(n)<10000)||!lookup.has(hash)||!e.StageItem(h,s,lookup.get(hash),...v))throw Error();
+   }
+  });
+  if(!e.EndLayout(1))throw Error();
+ }catch(err){e.EndLayout(0);throw err}
+ stars=new Set(o.favorites);home=0;slot=all(0)[0]?.[0]??0;draw();render();tell('Plan chargé.');
+}
+$('file').onchange=async()=>{
+ const file=$('file').files[0];if(!file)return;
+ try{if(file.size>250000)throw Error();const o=JSON.parse(await file.text());if(confirm('Remplacer les trois plans et les favoris ?'))restore(o)}
+ catch{tell('Fichier invalide. Plan actuel conservé.')}
+ $('file').value='';
+};
+restore({format:'Leonida-1',favorites:[],homes:[['sofa_01a_3s','table_coffee_01a','tv_01a','light_floor_lamp_01a'].map((m,s)=>[s,data.find(r=>r.model==='prop_am_'+m).hash,...[[500,540,0,0],[500,400,0,0],[500,130,0,180],[250,540,0,0]][s]]),[],[]]});
+tell('Exemple de salon · sélectionne un objet pour le déplacer.');
+</script></html>

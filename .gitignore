@@ -1,0 +1,14 @@
+*.dll
+*.obj
+*.wasm
+*.exe
+*.pdb
+*.lib
+*.o
+models.inc
+Leonida-Atelier.html
+__pycache__/
+.venv/
+out/
+.env
+*.log

@@ -1,0 +1,19 @@
+OK	initial
+OK	no door
+OK	confirmation
+OK	capture
+OK	distance
+OK	expiry
+OK	walk away
+OK	write error
+OK	purchase
+OK	lock owned position
+OK	reload
+OK	overlap
+OK	second property
+OK	insufficient funds
+OK	offline
+OK	resale
+OK	hidden
+OK	unknown schema
+18	passed
