@@ -1,0 +1,30 @@
+<style>
+.visit{position:relative;overflow:hidden;padding:18px 20px;margin-bottom:14px;background:linear-gradient(112deg,#183c42,#204a4e 75%,#34585a);border:1px solid #45676a;border-radius:17px}
+.visit>div{position:relative}.visit .villa{position:absolute;height:155px;right:0;top:0;width:36%;opacity:.56}
+.market{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.market button{background:#10252bb3;border-color:#487274;min-width:100px}
+.market button[aria-pressed=true]{color:#10262d;background:#9de4cf;border-color:#9de4cf}
+#quote{font-size:clamp(23px,3vw,31px);font-weight:540;line-height:1.28;margin:0 0 3px;color:#fff4db;font-variant-numeric:tabular-nums}
+#buy{background:#ffd096;color:#192932;border-color:#ffd096;font-weight:650}
+#deal{margin-top:13px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#notice{font-size:14px;min-height:22px;margin-top:8px;color:#e3f9f3}
+#walk{accent-color:#92dfc5;padding:0;min-height:28px;width:152px}
+#location{display:flex;align-items:center;gap:10px;font-size:14px}
+#projection{display:block;color:#a0e9ce;font-size:13px;margin:0 0 8px}
+.visit b{letter-spacing:2px;font-size:12px}#wallet{color:#cbefe8;font-size:14px}
+#advanced{margin:12px 0}#advanced button{margin-top:7px}
+@media(max-width:750px){.visit{padding:14px 12px}.visit .villa{width:37%;height:100px;opacity:.25}.market button{flex:1;min-width:0}#walk{flex:1}#location{justify-content:space-between}#back{flex:1}#buy{flex:2}#deal{margin-top:6px}#notice{font-size:13px}}
+</style>
+<div class="visit">
+<svg class="villa" aria-hidden="true" viewBox="0 0 440 165" fill="none" stroke="#9de4cf" stroke-width="1.7">
+<circle cx="311" cy="59" r="44" stroke="#ffca89"/>
+<path d="M37 145h389M72 145V86l155-31 155 28v62M50 90l177-36 178 31M112 78V46L190 24l144 28v21M96 50l94-26 159 32M190 24v37M227 55v90M81 93l132-26v71H81ZM102 88v50M146 80v58M174 75v63M241 145V74l62 10v61M272 79v66M318 142V89l55 9v44Z"/>
+<path d="M406 145q-18-43 0-103m0 0q-29-28-51 8 19-17 51-8-27 4-23 27 3-13 23-27 4-25 29-19-20 1-29 19 24-9 36 18-21-19-36-18Z"/>
+</svg>
+<div><b>VISITE SIMULÉE</b>
+<div id="market" class="market"><button>Studio</button><button>Maison</button><button>Villa</button></div>
+<div id="quote"></div><div id="wallet"></div>
+<div id="location"><label for="walk">Distance à la porte · <span id="meters"></span></label><input id="walk" type="range" min="0" max="8" value="1" step=".25"></div>
+<div id="deal"><button id="buy">Demander un prix</button><button id="back" hidden>Annuler</button></div>
+<div id="notice" role="status"></div>
+</div></div>

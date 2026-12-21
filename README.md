@@ -2,23 +2,25 @@
 
 Projet expérimental pour le mode solo de GTA VI. L’objectif est de pouvoir acheter une maison, y entrer, déplacer les meubles du jeu et retrouver l’aménagement après avoir quitté la partie.
 
-**État initial** • L’atelier fonctionne hors jeu. Le chargement sur VODKA, l’accès au personnage, les achats avec l’argent du jeu et l’apparition des objets restent à valider. Ce dépôt fournit les sources et les tests. Il ne contient aucun fichier du jeu.
+## Version 0.4 • visite simulée et repérage
 
-## Essayer l’atelier
+Le [guide de la version 0.4](native/README.md) détaille les trois modes d’essai. Dans le navigateur, on peut simuler une offre, acheter ou revendre avec un budget fictif, aménager la pièce et exporter le plan. La DLL native intègre un adaptateur facultatif pour relever la position et vérifier un modèle via Mod SDK. Chargée seule, elle effectue un autotest sans menu.
 
-Depuis la racine, avec Zig 0.13.0 et Python 3.12 sur Linux, exécuter les commandes suivantes.
+**État des tests** • Navigateur, hôte simulé et émulation x64. Le chargement sur VODKA et les lectures du jeu attendent un essai sur PC. Aucune écriture de sauvegarde GTA, aucun débit réel et aucune création de meuble dans le monde. Le dépôt ne contient aucun fichier du jeu.
+
+### Démarrage rapide
+
+Sur Linux avec Zig 0.13.0 et Python 3.12, utiliser la commande suivante depuis la racine.
 
 ```sh
-cd v03
-sh build.sh
+sh native/build.sh
 ```
 
-Ouvrir ensuite `Leonida-Atelier.html` dans un navigateur. Choisir un bien et une référence, déplacer ou tourner le symbole et exporter le plan en JSON avant de fermer. Le plan est fictif et les silhouettes sont schématiques. Le même module de placement C est compilé pour le navigateur et pour Windows x64.
-
-Pour vérifier la DLL hors jeu, installer pefile 2024.8.26 et Unicorn 2.1.4 dans un environnement Python isolé, puis lancer `python3 verify.py exemple.json` depuis v03. Une émulation réussie ne valide pas le jeu.
+Ouvrir `native/out/Leonida-Visite.html` dans un navigateur. Exporter le plan en JSON avant de fermer. Les achats sont limités à la session. Le même code C de placement et de visite est compilé pour le navigateur et Windows x64.
 
 ## Code et données
 
+- `native/` contient le code actuel, le menu facultatif et les tests.
 - `archives/v01` contient le prototype Luau avec VISE et un simulateur.
 - `archives/v02` contient le test de chargement Windows sans dépendance de modding.
 - `v03` contient la première version de l’atelier partagé et le catalogue.

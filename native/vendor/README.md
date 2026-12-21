@@ -1,0 +1,4 @@
+Source de l’interface C et de la licence MIT conservées sans modification
+[modsdk v1.7.1-alpha.1](https://git.gtahub.st/jack/mod-sdk/src/tag/v1.7.1-alpha.1/include/modsdk/modsdk.h), commit f969a7deba3eb51b2d773dc6afdd30de73674719.
+
+Le module utilise uniquement les menus, les journaux, la configuration, les rappels de simulation et des lectures via la table publique. Pour le format de Vector3, les deux références concordantes de cette version sont [native.hpp](https://git.gtahub.st/jack/mod-sdk/src/tag/v1.7.1-alpha.1/include/modsdk/native.hpp) et [natives.tsv](https://git.gtahub.st/jack/mod-sdk/src/tag/v1.7.1-alpha.1/game/gta6/natives.tsv). Le résumé introductif de modsdk.h mentionne encore trois cellules. Les liaisons typées et la table en utilisent deux. Le module refuse un format différent.
