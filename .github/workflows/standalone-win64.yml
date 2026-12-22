@@ -1,0 +1,36 @@
+name: Leonida A1 Windows
+on:
+  push:
+    branches: [native/autonome]
+    paths:
+      - 'native/**'
+      - 'v03/**'
+      - '.github/workflows/standalone-win64.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  standalone:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Prepare verified portable Zig 0.13.0
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $dir = Join-Path $env:RUNNER_TEMP 'zig-a1'
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          python -m pip download --only-binary=:all: --no-deps ziglang==0.13.0 -d $dir
+          $wheel = Join-Path $dir 'ziglang-0.13.0-py3-none-win_amd64.whl'
+          if ((Get-FileHash $wheel).Hash -ne 'b64b2aa936ebbfeecfbb2611df331a5474edebe1246b98c2f56d6ae4d58b71fc') {
+            throw 'Unexpected Zig archive'
+          }
+          python -m zipfile -e $wheel $dir
+          "ZIG=$dir\ziglang\zig.exe" >> $env:GITHUB_ENV
+      - name: Build DLL and run the isolated Windows tests
+        run: python native/build_standalone.py
