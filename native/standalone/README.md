@@ -1,6 +1,6 @@
 # Leonida A1 · Prototype autonome pour Windows x64
 
-**État expérimental.** La première compilation de la DLL et du banc a réussi. Le chargement de la DLL non signée par le banc a été refusé par Smart App Control (CodeIntegrity 3077 et 3118). La version révisée du banc affiche le code d’erreur et teste le plan avant le chargement. Elle reste à exécuter. Aucun essai sous VODKA ou en jeu. Garder les protections Windows actives.
+**État expérimental.** Le [test Windows x64 sur GitHub Actions](https://github.com/bramsjapan/Leonidia-project/actions/runs/50986687417) a réussi sur le commit `7adcea8`. Le banc a vérifié le filtre de nom d’hôte, les 4 774 références, les modifications, l’annulation, la récupération des plans, le rendu hors écran et le chargement de la DLL. En local, Smart App Control a refusé la DLL non signée lors du premier essai (CodeIntegrity 3077 et 3118). Aucun essai sous VODKA ou en jeu. Garder les protections Windows actives.
 
 ## Périmètre
 
