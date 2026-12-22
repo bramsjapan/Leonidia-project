@@ -51,31 +51,31 @@ static void use_catalog(int replace){
         if(a.model==id){status("Modele deja selectionne");return;}
     }else if(!local_item(last,direction[home],id,&a)){status("Position hors du plan");return;}
     uint64_t key=ModelHash(id),ok=0;
-    if(!read_game(MODEL_OK,&key,&ok)||!(ok&255)||
-       !read_game(IS_PROP,&key,&ok)||!(ok&255)){status("Modele non confirme");return;}
+    if(!call_game(MODEL_OK,&key,&ok)||!(ok&255)||
+       !call_game(IS_PROP,&key,&ok)||!(ok&255)){status("Modele non confirme");return;}
     read_dimensions(id);
     if(replace){
         status(SetItem(home,selected[home],id,a.x,a.y,a.z,a.yaw)?
             "Modele remplace dans le plan":"Remplacement refuse");
     }else insert_item(a);
 }
-typedef struct {int valid,lot;Item item;Point p;} Capture;
+typedef struct {int valid,lot;Item item;Point p;uint64_t handle[2];} Capture;
 static Capture previous;
 static int eligible(uint64_t *object,Item *out,Point *p){
     uint64_t result=0,pos[2]={0},front[2]={0};
     if(!(object[0]|object[1]) || (object[0]==owner.lo && object[1]==owner.hi))return 0;
-    if(!read_game(EXISTS,object,&result)||!(result&255)||
-       !read_game(OBJECT_TYPE,object,&result)||!(result&255)||
-       !read_game(ATTACHED,object,&result)||(result&255)||
-       !read_game(MISSION,object,&result)||(result&255)||
-       !read_game(POPULATION,object,&result)||result==7||
-       !read_game(ENTITY_MODEL,object,&result))return 0;
+    if(!call_game(EXISTS,object,&result)||!(result&255)||
+       !call_game(OBJECT_TYPE,object,&result)||!(result&255)||
+       !call_game(ATTACHED,object,&result)||(result&255)||
+       !call_game(MISSION,object,&result)||(result&255)||
+       !call_game(POPULATION,object,&result)||result==7||
+       !call_game(ENTITY_MODEL,object,&result))return 0;
     int id=FindModel(result);
     if(!id)return 0;
     int g=category[id-1];
     if(g!=4&&g!=6&&g!=7&&g!=8&&g!=9)return 0;
     uint64_t args[]={object[0],object[1],1};
-    if(!read_game(POSITION,args,pos)||!read_game(FORWARD,object,front))return 0;
+    if(!call_game(POSITION,args,pos)||!call_game(FORWARD,object,front))return 0;
     *p=(Point){component(pos[0]),component(pos[0]>>32),component(pos[1])};
     Basis f={component(front[0]),component(front[0]>>32)};
     return local_item(*p,f,id,out);
@@ -97,7 +97,7 @@ static void capture(int copy){
         if(!eligible(objects[i],&item,&p))continue;
         double distance=d2(last,p);
         if(distance>=best)continue;
-        best=distance;previous=(Capture){1,home,item,p};
+        best=distance;previous=(Capture){1,home,item,p,{objects[i][0],objects[i][1]}};
     }
     if(!previous.valid){status("Aucun meuble eligible dans le plan a 3 m");return;}
     read_dimensions(previous.item.model);

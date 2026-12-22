@@ -18,7 +18,7 @@ static unsigned pending_since;
 static Person pending_actor;
 static int confirm_session(int op,int prior){
     uint64_t now=0;
-    if(!read_game(TIMER,NULL,&now)){status("Minuteur indisponible");return 0;}
+    if(!call_game(TIMER,NULL,&now)){status("Minuteur indisponible");return 0;}
     if(op==RECALL || op==IMPORT_ROOM || op==REVERT_ROOM){
         if(op==IMPORT_ROOM&&!from_file){status("Aucun plan dans config.toml");return 0;}
         if(op==REVERT_ROOM&&!can_revert[home]){status("Aucun import a annuler sur ce bien");return 0;}

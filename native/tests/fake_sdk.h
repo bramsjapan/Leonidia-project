@@ -20,7 +20,7 @@ static int label_fn(modsdk_mod *m,const char *page,const char *k,const char *l){
     assert(m&&page&&*k&&*l);return 0;
 }
 typedef struct {const char *name;modsdk_menu_fn fn;void* ctx;} Button;
-static Button buttons[48];static unsigned count;
+static Button buttons[64];static unsigned count;
 static int button(modsdk_mod *m,const char *page,const char *k,const char *l,modsdk_menu_fn fn,void *arg){
     assert(m&&page&&*k&&*l);
     if(fn){assert(count<COUNT(buttons));buttons[count++]=(Button){k,fn,arg};}
@@ -40,15 +40,17 @@ static void run(const char *k){tap(k);on_tick(NULL);}
 static const char *allowed[]={"PLAYER_PED_ID","DOES_ENTITY_EXIST","IS_ENTITY_DEAD",
  "IS_PED_IN_ANY_VEHICLE","GET_ENTITY_COORDS","GET_ENTITY_FORWARD_VECTOR",
  "GET_GAME_TIMER","IS_MODEL_VALID","_IS_THIS_MODEL_AN_OBJECT","DOES_OBJECT_OF_TYPE_EXIST_AT_COORDS",
- "IS_ENTITY_AN_OBJECT","IS_ENTITY_ATTACHED","IS_ENTITY_A_MISSION_ENTITY","GET_ENTITY_POPULATION_TYPE","GET_ENTITY_MODEL","HAS_MODEL_LOADED","GET_MODEL_DIMENSIONS"};
+ "IS_ENTITY_AN_OBJECT","IS_ENTITY_ATTACHED","IS_ENTITY_A_MISSION_ENTITY","GET_ENTITY_POPULATION_TYPE","GET_ENTITY_MODEL","HAS_MODEL_LOADED","GET_MODEL_DIMENSIONS",
+ "BLIP_ADD_FOR_COORDS","DOES_BLIP_EXIST","GET_BLIP_COORDS","REMOVE_BLIP","_BLIP_SET_STYLE","SET_BLIP_SPRITE","SET_BLIP_SCALE",
+ "GET_ENTITY_HEADING","IS_ENTITY_STATIC","GET_ENTITY_SPEED","_SET_ENTITY_COORDS_AND_HEADING_NO_OFFSET_DEFERRED"};
 static uint64_t resolve(const char *name){
     for(unsigned i=0;i<COUNT(allowed);i++)if(!strcmp(allowed[i],name))return i+1;
     assert(!"unexpected native");return 0;
 }
 static int bad_size,broken,in_car,dead,unknown,nearby;
 static int cells(uint64_t f,uint32_t *args,uint32_t *ret){
-    const unsigned ac[]={0,2,2,5,3,2,0,1,1,5,2,2,2,2,2,1,3},rc[]={2,1,1,1,2,2,1,1,1,1,1,1,1,1,1,1,0};
-    assert(f>=1&&f<=17);*args=ac[f-1];*ret=rc[f-1]+(bad_size&&f==5);
+    const unsigned ac[]={0,2,2,5,3,2,0,1,1,5,2,2,2,2,2,1,3,3,1,1,1,2,3,2,2,2,2,8},rc[]={2,1,1,1,2,2,1,1,1,1,1,1,1,1,1,1,0,1,1,2,0,1,0,1,1,1,1,0};
+    assert(f>=1&&f<=28);*args=ac[f-1];*ret=rc[f-1]+(bad_size&&f==5);
     return 0;
 }
 static uint64_t bits(float n){union {float f;uint32_t u;} x={.f=n};return x.u;}
@@ -70,7 +72,24 @@ static int number_fn(modsdk_mod *m,const char *p,const char *k,const char *l,dou
                   double step,double value,int decimals,modsdk_menu_fn fn,void *user){
     assert(m&&p&&k&&l&&lo==1&&hi==100&&step==1&&value==1&&!decimals&&fn&&!user);return 0;
 }
-static float object_x=-34.5f;
+static float object_x=-34.5f,object_y=72.5f,object_angle;
+static int fixed_prop,moved,ignored;
+static uint64_t marker,xy,alt,style,scale;
+static int added,removed;
+static void map_call(uint64_t f,const uint64_t *a,uint64_t *r){
+    if(f!=18&&f!=21)assert(a[0]==marker&&marker);
+    switch(f){
+    case 18:assert(!marker);style=a[0];xy=a[1];alt=a[2];r[0]=marker=413;added++;break;
+    case 19:r[0]=1;break;
+    case 20:r[0]=xy;r[1]=alt;break;
+    case 21:assert(*(uint64_t *)(uintptr_t)a[0]==marker);*(uint64_t *)(uintptr_t)a[0]=marker=0;removed++;break;
+    case 22:style=a[1];r[0]=1;break;
+    case 23:assert(a[1]==0x9386A142&&!a[2]);break;
+    case 24:scale=a[1];r[0]=1;break;
+    default:assert(0);
+    }
+}
+static float as_float(uint64_t v){union {float f;uint32_t u;} b={.u=(uint32_t)v};return b.f;}
 static int is_mission,is_attached,bad_count;
 static const uint64_t sofa=0x2C89E0D0DC2BE180ULL;
 static int nearby_call(modsdk_mod *m,const char *name,const uint64_t *a,uint32_t n,uint64_t *r){
@@ -82,12 +101,22 @@ static int object_call(uint64_t f,const uint64_t *a,uint64_t *r){
     assert(a[1]==9876);
     switch(f){
         case 2:case 11:r[0]=1;break;
-        case 5:r[0]=bits(object_x)|(bits(72.5f)<<32);r[1]=bits(2.5f);break;
+        case 5:r[0]=bits(object_x)|(bits(object_y)<<32);r[1]=bits(2.5f);break;
         case 6:r[0]=bits(1.0f);r[1]=0;break;
         case 12:r[0]=is_attached;break;
         case 13:r[0]=is_mission;break;
         case 14:r[0]=3;break;
         case 15:r[0]=sofa;break;
+        case 25:r[0]=bits(object_angle);break;
+        case 26:r[0]=fixed_prop;break;
+        case 27:r[0]=0;break;
+        case 28:
+            assert(!r&&!a[5]&&!a[6]&&a[7]==bits(-1));
+            moved++;
+            if(!ignored){
+                object_x=as_float(a[2]);object_y=as_float(a[2]>>32);object_angle=as_float(a[4]);
+            }
+            break;
         default:assert(0);
     }
     return 0;
@@ -96,6 +125,7 @@ static int object_call(uint64_t f,const uint64_t *a,uint64_t *r){
 static int call(modsdk_mod *m,uint64_t f,const uint64_t *a,uint32_t n,uint64_t *r,uint32_t nr){
     assert(m);native_count++;
     unsigned aa,rr;cells(f,&aa,&rr);assert(n==aa && nr==rr);
+    if(f>=18&&f<=24){map_call(f,a,r);return 0;}
     if(a&&a[0]==91)return object_call(f,a,r);
     if(f>=2 && f<=6)assert(a[0]==44 && a[1]==person);
     switch(f){

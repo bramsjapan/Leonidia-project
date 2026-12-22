@@ -1,16 +1,20 @@
-# Leonida 0.5 • guide de l’atelier
+# Leonida 0.6 • immobilier en solo
 
-Objectif en solo pour GTA VI • acheter un logement sur place et le personnaliser avec les modèles déjà présents dans le jeu. Cette version ne déverrouille aucune porte et n’ajoute ni ne déplace de meuble dans le monde. Le budget, les biens et les plans sont propres à Leonida. Le jeu et le lanceur ne sont pas distribués.
+Version expérimentale pour GTA VI 1.0.2.1, build 1794606036, sous VODKA avec Mod SDK v1.7.1-alpha.1. Le navigateur est facultatif. La carte et la manipulation sur place passent par le menu du SDK. La DLL seule dans mods effectue uniquement des autotests.
 
-## Trois modes distincts
+**État de validation** • DLL x64 compilée. Vérifications avec un hôte simulé et émulation des fonctions autonomes. Aucun essai sous VODKA ou en jeu. Le runtime tiers et le jeu ne sont pas fournis. Le module est non signé. Conserver les protections Windows et travailler en solo, hors mission, sur une sauvegarde de test. Laisser de l’espace libre autour des meubles. Les mouvements réels peuvent avoir des effets physiques.
 
-| Mode | Fonctions disponibles | État |
-| --- | --- | --- |
-| Navigateur hors jeu | Achat et revente fictifs, catalogue, plans, sauvegarde et transfert | Essayé dans Chromium aux largeurs 390 et 1 280 px |
-| DLL directement chargée par VODKA | 17 contrôles immobiliers en mémoire au chargement, sans menu ni accès au jeu | Code x64 testé en émulation, VODKA à valider |
-| Même DLL via Mod SDK | Menu, porte de test, relevés, mesures et sauvegarde locale manuelle | Testé avec un hôte simulé, à valider en jeu |
+## Premier parcours sur PC
 
-Aucun des trois modes n’exige VISE. Le troisième demande un runtime Mod SDK compatible, distinct du lanceur et absent du ZIP. Utiliser une seule copie du module dans un seul mode à la fois.
+1. Jeu fermé, conserver une copie des éventuelles données Leonida précédentes. Écarter toute ancienne copie de Leonida.dll des dossiers de chargement. Si le runtime compatible est déjà installé, placer le dossier leonida du ZIP dans `mods/modsdk/mods/` à côté de vodka.exe. Le dossier final `mods/modsdk/mods/leonida/` contient Leonida.dll et mod.toml.
+2. En solo, à pied, ouvrir le menu du SDK avec la touche Accueil (Home) par défaut. Choisir Leonida puis **Carte | Afficher ce bien**. Pour le studio sans entrée, le premier point proposé est Bayside Apartment. Les coordonnées communautaires indiquent un lieu approximatif. Son accessibilité reste à vérifier. Le module ne déverrouille aucune porte et ne fournit aucun intérieur supplémentaire.
+3. Depuis le seuil d’une pièce accessible, regarder vers l’intérieur puis choisir **Définir l’entrée**. On peut aussi choisir un autre bâtiment. Le repère demandé suit cette entrée. Le style utilise le pictogramme maison existant du jeu, agrandi à 135 % pour la vente, avec le style de résidence à taille normale après acquisition. Aucun dessin personnalisé n’est importé. Le SDK signale des incertitudes sur la création des repères. Si l’affichage échoue, l’achat reste utilisable au seuil.
+4. À 3 m maximum de la porte, demander le prix puis confirmer sous 12 secondes. Le studio coûte 45 000 sur les 200 000 du budget local. Le portefeuille GTA reste intact. Utiliser **Enregistrer la session locale** pour garder les biens, les plans et les portes. Au prochain lancement, demander le rechargement, confirmer puis réafficher le repère.
+5. Pour agir sur un objet du monde, ouvrir **Meuble réel (expérimental)** près d’un meuble indépendant et immobile, à moins de 3 m, dans la zone du bien acquis. Sélectionner le meuble et lire le nom affiché avant de déplacer. Les éléments statiques, attachés, de mission détectés ou absents du catalogue admissible sont refusés. La détection ne garantit pas que l’objet est sans importance pour le scénario.
+6. Essayer un pas de 25 cm ou une rotation horaire de 15°. Le module attend la relecture de la position sur les ticks suivants. Limites de 1 m autour du point initial et de 60 secondes d’inactivité. Rester près du meuble. **Remettre à sa place** demande la position et le cap de départ tant que le suivi est valide. Une expiration ou une perte du suivi ne remet pas automatiquement le décor en place. **Laisser ici** termine la sélection. **Garder et copier dans le plan** ajoute un repère au plan à enregistrer. L’objet physique ne sera pas automatiquement replacé au lancement suivant.
+7. Le menu **Plan et mobilier** concerne uniquement le plan. La création physique depuis le catalogue, les collisions avec les murs et la restauration automatique du décor restent à réaliser. Pour désinstaller, remettre le meuble en place si possible, masquer les repères, fermer le jeu puis retirer le dossier leonida. Conserver les .lnd à part.
+
+Pour un diagnostic, relever la version du lanceur, l’action, puis les lignes pertinentes de mod.log en masquant les chemins personnels. Aucun fichier du jeu nécessaire.
 
 ## Essayer la visite sur téléphone ou ordinateur
 
@@ -28,17 +32,9 @@ L’atelier libre permet de préparer une pièce même avant achat. Ajouter un o
 
 Avant de changer de téléphone, de navigateur ou de fichier HTML, exporter la session. « Recommencer la visite » réinitialise la démo après confirmation. Les offres et l’historique ne survivent pas à la restauration.
 
-## Essai PC facultatif
+## Données locales
 
-DLL expérimentale non signée. Fermer le jeu et garder une copie des données de test. Laisser les protections Windows actives. Un premier essai du chargement seul s’arrête à l’étape 1.
-
-1. **VODKA seul.** Pour la disposition 0.8.1 étudiée, placer uniquement Leonida.dll dans le dossier mods à côté de vodka.exe, hors de toute autre copie. Activer le mod. Vérifier System → Logs, chercher Leonida.dll et le résultat du chargement. Fermer le jeu avant de retirer la DLL. Aucun menu n’est attendu.
-2. **Mod SDK facultatif.** Seulement sur une installation de test déjà équipée du runtime compatible. Cible Windows x64, hôte vodka, version de jeu identifiée par le SDK comme 1794606036, interface 1.7. Référence de compilation v1.7.1-alpha.1. Utiliser mods/modsdk/mods/leonida/ avec Leonida.dll et mod.toml côte à côte. Retirer toute copie directe de Leonida.dll dans mods. Sans clé plan, le studio reçoit quatre repères de démonstration.
-3. En solo, hors mission et à pied, ouvrir Leonida dans le menu rapide du SDK. Relever la position, se tourner vers l’intérieur puis définir l’entrée. Le repère peut être remplacé tant que le bien est libre. Laisser 8 m entre les entrées. Demander un prix à 3 m maximum puis confirmer dans les 12 secondes du minuteur du jeu. Changer de personnage verrouille la session courante.
-4. Dans « Plan et mobilier », à moins de 13 m de la porte du bien acquis, vérifier un modèle et sa cible. Une recherche de présence à 1 m de la cible peut échouer si le modèle est absent ou déchargé. L’atelier propose le placement sur le personnage, les ajustements de 5 cm, la rotation de 15°, le remplacement depuis le catalogue, la duplication, le retrait, l’annulation et le rétablissement.
-5. Pour copier un meuble proche dans le plan, utiliser « Relever le meuble proche » puis « Copier le releve dans le plan ». Le module examine au plus 16 objets dans un rayon de 3 m. Il recherche le plus proche admissible dans les catégories mobilier, maison et déco, éclairage, jardin, électronique et bureau. Il écarte notamment les objets attachés, les objets de mission et les références absentes. Le second relevé doit retrouver le modèle, le cap et la position à 10 cm près. Le module ne touche pas à l’original.
-6. Choisir « Enregistrer la session locale ». Pour reprendre, demander le rechargement et confirmer sous 12 secondes. Le module vérifie deux fichiers Leonida-A.lnd et Leonida-B.lnd dans son dossier. Une copie valide permet de récupérer un état précédent. Si les deux copies sont illisibles, les conserver à part, jeu fermé, avant d’enregistrer à nouveau. Un fichier Leonida-write.tmp laissé par une interruption bloque une nouvelle écriture. Sauvegarder ces fichiers à part avant toute intervention.
-7. Fermer le jeu pour retirer le dossier ou modifier sa configuration. Garder les .lnd en privé car ils contiennent les positions relevées. En cas d’échec, relever la version du lanceur, le mode de chargement, l’action et les seules lignes pertinentes du journal en masquant les chemins personnels.
+Le dossier du module conserve deux copies Leonida-A.lnd et Leonida-B.lnd. Une copie valide permet de récupérer un état précédent. Si les deux copies sont illisibles ou si Leonida-write.tmp subsiste, conserver ces fichiers à part, jeu fermé, avant d’enregistrer à nouveau. Les copies contiennent des coordonnées de jeu. Aucun identifiant de meuble en mémoire ni repère de carte ne survit à la fermeture.
 
 ## Aller-retour entre le PC et le téléphone
 
@@ -62,7 +58,7 @@ python3 package.py
 - tests/test_host.c simule la table du SDK, les objets, les lectures et les erreurs disque.
 - tests/test_visit.py pilote l’atelier tactile, le navigateur, les échanges et la récupération de session.
 - tests/test_pe.py émule le code de la DLL x64 et compare les données exportées par le navigateur. Les appels du système de fichiers Windows ne sont pas émulés par ce test.
-- tests/test_windows.c fournit un hôte séparé pour le binaire réel. Lancer test-windows.exe depuis out sous Windows ou définir WINE lors de la compilation pour un essai sous Wine. Le test utilise un dossier temporaire créé à cet effet. Pour la version 0.5, cet hôte a été compilé mais son exécution reste à valider sous Windows. Il ne valide ni le lanceur ni le runtime du jeu.
+- tests/test_windows.c fournit un hôte séparé pour le binaire réel. Lancer test-windows.exe depuis out sous Windows ou définir WINE lors de la compilation pour un essai sous Wine. Le test utilise un dossier temporaire créé à cet effet. Pour la version 0.6, cet hôte a été compilé mais son exécution reste à valider sous Windows. Il ne valide ni le lanceur ni le runtime du jeu.
 
 ## Contrat et limites
 

@@ -2,15 +2,13 @@
 
 Projet expérimental pour le mode solo de GTA VI. L’objectif est de pouvoir acheter une maison, y entrer, déplacer les meubles du jeu et retrouver l’aménagement après avoir quitté la partie.
 
-## Version 0.5 • plans, relevés et sauvegarde locale
+## Version 0.6 • carte et mobilier sur place
 
-Le [guide de la version 0.5](native/README.md) explique comment simuler un achat sur place, changer un meuble en conservant sa position, déplacer les objets et reprendre un plan. Le navigateur conserve deux copies locales si le stockage est autorisé. L’export de session permet de changer de navigateur.
+Avec Mod SDK, le menu de Leonida propose un repère immobilier à Bayside Apartment, la calibration d’une porte sur place, l’achat avec un budget local et la manipulation expérimentale d’un meuble existant. Ouvrir le [guide du module](native/README.md) pour le parcours complet. Aucun navigateur nécessaire en jeu.
 
-Sur PC, le menu facultatif peut relever le mobilier dans le plan, utiliser les dimensions disponibles pour repérer les chevauchements et enregistrer une session de test. L’import par bien conserve la porte et le budget. **Avec VODKA seul, la DLL exécute uniquement un autotest sans menu.**
+Le point de repère est approximatif. La DLL seule sous VODKA exécute uniquement ses autotests. Le chargeur Mod SDK est séparé. Les interactions avec la carte et les objets ont été vérifiées sur un hôte simulé et restent à tester en jeu. Le module ne déverrouille aucune porte, ne crée aucun meuble et ne débite pas le portefeuille GTA. Les plans sont enregistrables séparément. Le déplacement physique reste temporaire.
 
-Les vérifications portent sur le navigateur, un hôte simulé et l’émulation du code x64. Le chargement sur VODKA et les lectures du jeu attendent un essai sur PC. Aucune porte déverrouillée, aucune écriture de sauvegarde GTA, aucun débit réel et aucune création de meuble dans le monde.
-
-### Démarrage rapide
+### Compilation et atelier hors jeu facultatif
 
 Sur Linux avec Zig 0.13.0 et Python 3.12, utiliser la commande suivante depuis la racine.
 

@@ -41,6 +41,7 @@ static void test_plan(void){
     assert(!AcceptPlan(1));
     strcpy(PlanBuffer(),fallback);assert(AcceptPlan((unsigned)strlen(fallback)));
 }
+#include "test_world.h"
 int main(void){
     test_plan();
     modsdk_api api=fake_api();
@@ -59,14 +60,19 @@ int main(void){
     dead=1;run("mark");dead=0;
     fx=NAN;run("mark");fx=0;
     assert(HouseState(0)==0);
-    run("mark");assert(HouseState(0)==1&&DistanceCm(0)==0);
+    run("map");run("map");assert(added==1&&as_float(xy)==-466.6f&&as_float(alt)==3.8f);
+    assert(scale==bits(1.35f)&&style==0x1857A152);
+    run("mark");assert(removed==1&&added==2&&as_float(xy)==x);assert(HouseState(0)==1&&DistanceCm(0)==0);
     run("quote");time_ms+=12001;run("confirm");assert(Balance()==200000&&!offer.active);
     run("quote");person++;run("confirm");person--;run("confirm");assert(Balance()==200000);
     run("quote");tap("confirm");tap("cancel");on_tick(NULL);assert(!offer.active&&Balance()==200000);
     run("quote");x+=3.01f;run("confirm");assert(Balance()==200000);
     x=-32.5f;time_ms=0xffffff00U;run("quote");time_ms=44;run("confirm");run("confirm");
     assert(HouseState(0)==2 && Balance()==155000 && DistanceCm(0)==300);
-    x=-35.5f;test_projection();test_furnishing();test_storage();test_exchange();
+    assert(style==0xFA79D23F&&added==2&&scale==bits(1));
+    run("hide");run("hide");assert(removed==2&&!marker);
+    puts("PASS map mock: Bayside, door, ownership, no duplicate, removal");
+    x=-35.5f;test_live();test_projection();test_furnishing();test_storage();test_exchange();
     run("home");run("mark");assert(!HouseState(1));
     x+=10;fx=1;fy=0;run("mark");run("quote");run("confirm");assert(Balance()==30000);
     assert(SetItem(1,0,1,570,600,0,90));

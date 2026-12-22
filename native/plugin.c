@@ -19,8 +19,19 @@ static Person current_actor;
 enum Action { NEXT_HOME=5,NEXT_OBJECT,INSPECT,MOVE_TO_PLAYER,ROTATE_ITEM,UNDO_MOVE,
     SCAN,CAPTURE,ADD_HERE,REMOVE_ITEM,COPY_ITEM,HIGHER,LOWER,TURN_BACK,REDO_MOVE,
     REPLACE_ITEM,LEFT_5,RIGHT_5,IN_5,OUT_5,IMPORT_ROOM,REVERT_ROOM,EXCHANGE_YES,
-    STORE,RECALL,RECALL_YES };
+    STORE,RECALL,RECALL_YES,SHOW_MAP,HIDE_MAP,LIVE_PICK,LIVE_LEFT,LIVE_RIGHT,LIVE_IN,LIVE_OUT,LIVE_TURN,LIVE_RETURN,LIVE_KEEP,LIVE_END };
 static const struct {int op; const char *key,*label;} actions[]={
+    {LIVE_PICK,"selectLive","Choisir le meuble proche (60 s)"},
+    {LIVE_LEFT,"liveLeft","Gauche 25 cm"},
+    {LIVE_RIGHT,"liveRight","Droite 25 cm"},
+    {LIVE_IN,"liveIn","Avancer 25 cm"},
+    {LIVE_OUT,"liveOut","Reculer 25 cm"},
+    {LIVE_TURN,"liveTurn","Tourner 15 degres"},
+    {LIVE_RETURN,"liveReturn","Remettre a sa place"},
+    {LIVE_KEEP,"liveKeep","Garder et copier dans le plan"},
+    {LIVE_END,"liveEnd","Laisser ici et liberer"},
+    {SHOW_MAP,"map","Carte | Afficher ce bien (Bayside par defaut)"},
+    {HIDE_MAP,"hide","Carte | Masquer ce bien"},
     {NEXT_HOME,"home","Changer de bien"},
     {CHECK_POSITION,"read","Relever la position et la distance"},
     {MARK,"mark","Definir l'entree face a la piece"},
@@ -77,6 +88,7 @@ static void page_label(const char *page,const char *key,const char *s){
 }
 static void label(const char *key,const char *s){page_label("",key,s);}
 static void status(const char *s){
+    page_label("live","status",s);
     page_label("atelier","status",s);
     page_label("catalog","status",s);
     label("status",s);
@@ -113,9 +125,9 @@ static void describe_item(void){
     page_label("atelier","item",l.s);
 }
 
-enum ReadId { PED, EXISTS, DEAD, VEHICLE, POSITION, FORWARD, TIMER, MODEL_OK, IS_PROP, PRESENT, OBJECT_TYPE,ATTACHED,MISSION,POPULATION,ENTITY_MODEL, LOADED, DIMENSIONS, READ_COUNT };
-/* No write natives. Check arity against the host before every read. */
-static const struct {const char *name;unsigned args,results;} reads[READ_COUNT]={
+enum ReadId { PED, EXISTS, DEAD, VEHICLE, POSITION, FORWARD, TIMER, MODEL_OK, IS_PROP, PRESENT, OBJECT_TYPE,ATTACHED,MISSION,POPULATION,ENTITY_MODEL, LOADED, DIMENSIONS, PIN_ADD,PIN_EXISTS,PIN_POSITION,PIN_REMOVE,PIN_STYLE,PIN_SPRITE,PIN_SCALE, HEADING,STATIC_PROP,SPEED,MOVE_PROP, READ_COUNT };
+/* Check each SDK signature before dispatch on the simulation thread. */
+static const struct {const char *name;unsigned args,results;} calls[READ_COUNT]={
     {"PLAYER_PED_ID",0,2},{"DOES_ENTITY_EXIST",2,1},{"IS_ENTITY_DEAD",2,1},
     {"IS_PED_IN_ANY_VEHICLE",5,1},{"GET_ENTITY_COORDS",3,2},
     {"GET_ENTITY_FORWARD_VECTOR",2,2},{"GET_GAME_TIMER",0,1},
@@ -123,15 +135,19 @@ static const struct {const char *name;unsigned args,results;} reads[READ_COUNT]=
     {"DOES_OBJECT_OF_TYPE_EXIST_AT_COORDS",5,1},{"IS_ENTITY_AN_OBJECT",2,1},
     {"IS_ENTITY_ATTACHED",2,1},{"IS_ENTITY_A_MISSION_ENTITY",2,1},
     {"GET_ENTITY_POPULATION_TYPE",2,1},{"GET_ENTITY_MODEL",2,1},
-    {"HAS_MODEL_LOADED",1,1},{"GET_MODEL_DIMENSIONS",3,0}
+    {"HAS_MODEL_LOADED",1,1},{"GET_MODEL_DIMENSIONS",3,0},
+    {"BLIP_ADD_FOR_COORDS",3,1},{"DOES_BLIP_EXIST",1,1},{"GET_BLIP_COORDS",1,2},
+    {"REMOVE_BLIP",1,0},{"_BLIP_SET_STYLE",2,1},{"SET_BLIP_SPRITE",3,0},{"SET_BLIP_SCALE",2,1},
+    {"GET_ENTITY_HEADING",2,1},{"IS_ENTITY_STATIC",2,1},{"GET_ENTITY_SPEED",2,1},
+    {"_SET_ENTITY_COORDS_AND_HEADING_NO_OFFSET_DEFERRED",8,0}
 };
-static int read_game(enum ReadId id,const uint64_t *args,uint64_t *out){
+static int call_game(enum ReadId id,const uint64_t *args,uint64_t *out){
     unsigned a=0,r=0;
-    uint64_t hash=sdk->native_hash(reads[id].name);
+    uint64_t hash=sdk->native_hash(calls[id].name);
     if(!hash||sdk->native_cells(hash,&a,&r)!=MODSDK_OK||
-       a!=reads[id].args||r!=reads[id].results||
+       a!=calls[id].args||r!=calls[id].results||
        sdk->native_call(me,hash,args,a,out,r)!=MODSDK_OK){
-        sdk->log(me,MODSDK_LOG_WARN,reads[id].name);
+        sdk->log(me,MODSDK_LOG_WARN,calls[id].name);
         return 0;
     }
     return 1;
@@ -142,14 +158,14 @@ static double component(uint64_t bits){
 }
 static int sample(int op){
     uint64_t actor[5]={0},v=0,pos[2]={0},f[2]={0},t=0;
-    if(!read_game(PED,NULL,actor)||!(actor[0]|actor[1])||
-       !read_game(EXISTS,actor,&v)||!(v&255)||
-       !read_game(DEAD,actor,&v)||(v&255)||
-       !read_game(VEHICLE,actor,&v)||(v&255))goto invalid;
+    if(!call_game(PED,NULL,actor)||!(actor[0]|actor[1])||
+       !call_game(EXISTS,actor,&v)||!(v&255)||
+       !call_game(DEAD,actor,&v)||(v&255)||
+       !call_game(VEHICLE,actor,&v)||(v&255))goto invalid;
     actor[2]=1;
-    if(!read_game(POSITION,actor,pos))goto invalid;
-    if(op==MARK && !read_game(FORWARD,actor,f))goto invalid;
-    if((op==OFFER||op==CONFIRM)&&!read_game(TIMER,NULL,&t))goto invalid;
+    if(!call_game(POSITION,actor,pos))goto invalid;
+    if(op==MARK && !call_game(FORWARD,actor,f))goto invalid;
+    if((op==OFFER||op==CONFIRM)&&!call_game(TIMER,NULL,&t))goto invalid;
     current_actor=(Person){actor[0],actor[1]};
     return Visit(home,op,actor[0],actor[1],(unsigned)t,component(pos[0]),
                  component(pos[0]>>32),component(pos[1]),component(f[0]),component(f[0]>>32));
@@ -177,11 +193,11 @@ static uint64_t pack_float(double x){
 }
 static int read_dimensions(int model){
     uint64_t key=ModelHash(model),ok=0;
-    if(!key||!read_game(LOADED,&key,&ok)||!(ok&255))return 0;
+    if(!key||!call_game(LOADED,&key,&ok)||!(ok&255))return 0;
     _Alignas(16) float low[4]={0};
     _Alignas(16) float high[4]={0};
     uint64_t args[]={key,(uint64_t)(uintptr_t)low,(uint64_t)(uintptr_t)high};
-    if(!read_game(DIMENSIONS,args,NULL))return 0;
+    if(!call_game(DIMENSIONS,args,NULL))return 0;
     Bounds b;
     for(int i=0;i<3;i++){
         if(!(low[i]>=-20 && high[i]<=20 && low[i]<high[i]))return 0;
@@ -193,8 +209,8 @@ static int read_dimensions(int model){
 static void inspect_slot(int s){
     Pose pose;uint64_t ok=0,key=ModelHash(ReadItem(home,s,0));
     if(!project(home,s,&pose)){status("Objet absent");return;}
-    if(!read_game(MODEL_OK,&key,&ok)||!(ok&255)||
-       !read_game(IS_PROP,&key,&ok)||!(ok&255)){
+    if(!call_game(MODEL_OK,&key,&ok)||!(ok&255)||
+       !call_game(IS_PROP,&key,&ok)||!(ok&255)){
         status("Modele non confirme par le jeu");return;
     }
     /* Look only for the selected type within one metre of its planned anchor.
@@ -203,7 +219,7 @@ static void inspect_slot(int s){
     uint64_t args[]={pack_float(p.x)|(pack_float(p.y)<<32),pack_float(p.z),
                      pack_float(1.0),key,0};
     Line l={{0},0};
-    if(!read_game(PRESENT,args,&ok))append(&l,"Presence inconnue");
+    if(!call_game(PRESENT,args,&ok))append(&l,"Presence inconnue");
     else append(&l,(ok&255)?"Modele proche (1 m)":"Modele non detecte (1 m)");
     append(&l," | XYZ ");xyz(&l,p);
     if(read_dimensions(ReadItem(home,s,0))){
@@ -215,10 +231,16 @@ static void inspect_slot(int s){
 }
 #include "furnishing.c"
 #include "exchange.c"
+#include "markers.c"
+#include "live.c"
 static void action(int op){
     int prior=pending_op;
     pending_op=0;
     if(op!=CAPTURE)previous.valid=0;
+    if(live.active&&op<LIVE_PICK&&op!=CANCEL){
+        status("Remettre ou liberer le meuble avant de continuer");return;
+    }
+    if(op==LIVE_END){release_live("Selection liberee");return;}
     if(op==NEXT_HOME||op==CANCEL){
         CancelVisit();
         if(op==NEXT_HOME)home=(home+1)%HOMES;
@@ -226,11 +248,12 @@ static void action(int op){
     }
     int r=sample(op<=CONFIRM?op:CHECK_POSITION);
     if(r!=OK){status(reason(r));return;}
+    if(op==SHOW_MAP||op==HIDE_MAP){map_action(op);return;}
     if(op==RECALL||op==RECALL_YES){
         if(!confirm_session(op,prior))return;
         int result=disk_action(1,current_actor);
         if(result>0){
-            home=0;for(int i=0;i<HOMES;i++){selected[i]=0;can_revert[i]=0;}
+            refresh_pins();home=0;for(int i=0;i<HOMES;i++){selected[i]=0;can_revert[i]=0;}
             status(result==2?"Copie valide recuperee":"Session de test restauree");
         }else status(result==0?"Aucune session locale":result==-2?"Sauvegarde invalide. Session conservee.":"Lecture impossible");
         return;
@@ -240,6 +263,7 @@ static void action(int op){
         status(result>0?"Session locale enregistree":result==-2?"Copies invalides. Rien remplace.":"Echec de sauvegarde");
         return;
     }
+    if(op==MARK||op==CONFIRM)refresh_pins();
     if(op==MARK||op==CHECK_POSITION){
         Line l={{0},0};append(&l,op==MARK?"Porte XYZ ":"Joueur XYZ ");xyz(&l,last);
         status(l.s);return;
@@ -247,6 +271,7 @@ static void action(int op){
     if(op==CONFIRM){status(HouseState(home)==2?"Achat de test enregistre":"Revente de test enregistree");return;}
     if(HouseState(home)!=2){status("Acheter ce bien en mode test");return;}
     if(DistanceCm(home)>1300){status("Revenir pres de la piece");return;}
+    if(op>=LIVE_PICK){live_action(op);return;}
     if(op==IMPORT_ROOM||op==REVERT_ROOM||op==EXCHANGE_YES){exchange_room(op,prior);return;}
     if(op==SCAN||op==CAPTURE){capture(op==CAPTURE);return;}
     if(op==ADD_HERE||op==REPLACE_ITEM){use_catalog(op==REPLACE_ITEM);return;}
@@ -273,6 +298,7 @@ static void pick(void *user,const char *page,const char *key,double value){
 static void tick(void *unused){
     (void)unused;
     int cmd=atomic_exchange(&request,0);
+    if(live.waiting){verify_move();return;}
     if(atomic_exchange(&catalog_changed,0)||cmd==ADD_HERE+1||cmd==REPLACE_ITEM+1){
         double group=sdk->menu_get_value(me,"catalog","group",0);
         double row=sdk->menu_get_value(me,"catalog","row",1);
@@ -311,6 +337,9 @@ MODSDK_EXPORT int modsdk_mod_load(const modsdk_api *api,modsdk_mod *self){
     if(sdk->menu_page(self,"","Leonida | test sans argent GTA"))return 1;
     if(sdk->menu_page(self,"atelier","Plan et mobilier")||
        sdk->menu_page(self,"catalog","Catalogue du plan"))return 1;
+    if(sdk->menu_page(self,"live","Sur place | Solo hors mission | 1 m max")||
+       sdk->menu_action(self,"live","status","-",NULL,NULL)||
+       sdk->menu_submenu(self,"","openLive","Meuble reel (experimental)","live"))return 1;
     const char *keys[]={"house","door","status"};
     for(unsigned i=0;i<COUNT(keys);i++)
         if(sdk->menu_action(self,"",keys[i],"-",NULL,NULL))return 1;
@@ -324,7 +353,7 @@ MODSDK_EXPORT int modsdk_mod_load(const modsdk_api *api,modsdk_mod *self){
        sdk->menu_number(self,"catalog","row","Numero",1,100,1,1,0,browse,NULL))return 1;
     for(unsigned i=0;i<COUNT(actions);i++){
         int op=actions[i].op;
-        const char *page=(op==ADD_HERE||op==REPLACE_ITEM)?"catalog":op>=NEXT_OBJECT&&op<STORE?"atelier":"";
+        const char *page=op>=LIVE_PICK?"live":(op==ADD_HERE||op==REPLACE_ITEM)?"catalog":op>=NEXT_OBJECT&&op<STORE?"atelier":"";
         if(op==NEXT_OBJECT&&
            (sdk->menu_submenu(self,"","open","Plan et mobilier","atelier")||
             sdk->menu_submenu(self,"atelier","objects","Catalogue","catalog")))return 1;
@@ -333,6 +362,6 @@ MODSDK_EXPORT int modsdk_mod_load(const modsdk_api *api,modsdk_mod *self){
     catalog_label();
     if(sdk->tick_add(self,tick,NULL))return 1;
     describe();describe_item();
-    status("Mode test | A pied, face a la piece. Aucun objet cree.");
+    status("Carte > Bayside ou definir sa propre entree | Budget local");
     return 0;
 }
