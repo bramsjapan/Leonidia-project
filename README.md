@@ -2,11 +2,13 @@
 
 Projet expérimental pour le mode solo de GTA VI. L’objectif est de pouvoir acheter une maison, y entrer, déplacer les meubles du jeu et retrouver l’aménagement après avoir quitté la partie.
 
-## Version 0.4 • visite simulée et repérage
+## Version 0.5 • plans, relevés et sauvegarde locale
 
-Le [guide de la version 0.4](native/README.md) détaille les trois modes d’essai. Dans le navigateur, on peut simuler une offre, acheter ou revendre avec un budget fictif, aménager la pièce et exporter le plan. La DLL native intègre un adaptateur facultatif pour relever la position et vérifier un modèle via Mod SDK. Chargée seule, elle effectue un autotest sans menu.
+Le [guide de la version 0.5](native/README.md) explique comment simuler un achat sur place, changer un meuble en conservant sa position, déplacer les objets et reprendre un plan. Le navigateur conserve deux copies locales si le stockage est autorisé. L’export de session permet de changer de navigateur.
 
-**État des tests** • Navigateur, hôte simulé et émulation x64. Le chargement sur VODKA et les lectures du jeu attendent un essai sur PC. Aucune écriture de sauvegarde GTA, aucun débit réel et aucune création de meuble dans le monde. Le dépôt ne contient aucun fichier du jeu.
+Sur PC, le menu facultatif peut relever le mobilier dans le plan, utiliser les dimensions disponibles pour repérer les chevauchements et enregistrer une session de test. L’import par bien conserve la porte et le budget. **Avec VODKA seul, la DLL exécute uniquement un autotest sans menu.**
+
+Les vérifications portent sur le navigateur, un hôte simulé et l’émulation du code x64. Le chargement sur VODKA et les lectures du jeu attendent un essai sur PC. Aucune porte déverrouillée, aucune écriture de sauvegarde GTA, aucun débit réel et aucune création de meuble dans le monde.
 
 ### Démarrage rapide
 
@@ -16,7 +18,7 @@ Sur Linux avec Zig 0.13.0 et Python 3.12, utiliser la commande suivante depuis l
 sh native/build.sh
 ```
 
-Ouvrir `native/out/Leonida-Visite.html` dans un navigateur. Exporter le plan en JSON avant de fermer. Les achats sont limités à la session. Le même code C de placement et de visite est compilé pour le navigateur et Windows x64.
+Ouvrir `native/out/Leonida-Visite.html` dans un navigateur. Utiliser « Session » pour garder les achats fictifs et le mobilier ou « Plan JSON » pour les plans et les favoris. Le même code C de placement et de visite est compilé pour le navigateur et Windows x64.
 
 ## Code et données
 

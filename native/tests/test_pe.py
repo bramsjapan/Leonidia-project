@@ -10,7 +10,10 @@ def instance():
     pe=pefile.PE(str(out/'Leonida.dll'))
     header=pe.OPTIONAL_HEADER
     assert pe.FILE_HEADER.Machine==0x8664 and pe.FILE_HEADER.Characteristics&0x2000
-    assert not header.DATA_DIRECTORY[1].Size and not header.DATA_DIRECTORY[13].Size
+    assert not header.DATA_DIRECTORY[13].Size and len(pe.DIRECTORY_ENTRY_IMPORT)==1
+    kernel=pe.DIRECTORY_ENTRY_IMPORT[0]
+    assert kernel.dll.upper()==b'KERNEL32.DLL'
+    assert {i.name.decode() for i in kernel.imports}==set(Path("windows.def").read_text().splitlines()[2:])
     exports={e.name.decode():e.address for e in pe.DIRECTORY_ENTRY_EXPORT.symbols}
     assert header.AddressOfEntryPoint==exports['DllMainCRTStartup']
     emu=Uc(UC_ARCH_X86,UC_MODE_64)
@@ -57,5 +60,16 @@ assert visit(1,100)==0 and visit(2,200)==12 and visit(3,350)==0
 assert call('Balance')==155000
 assert [call('WorldField',0,0,i) for i in range(3)]==[10030,10260,500]
 assert visit(3,355)==13 and call('Balance')==155000
+size=call('SaveSnapshot',1,27)
+assert 143<=size<12288
+saved=bytes(emu.mem_read(ptr,size))
+assert visit(2,420)==12 and visit(3,500)==0 and call('Balance')==191000
+emu.mem_write(ptr,saved[:30]+b'!'+saved[31:])
+assert not call('LoadDemo',size) and call('Balance')==191000
+emu.mem_write(ptr,saved)
+assert call('LoadDemo',size)==1 and call('Balance')==155000
+mobile=(out/'mobile.lnd').read_bytes()
+emu.mem_write(ptr,mobile)
+assert call('LoadDemo',len(mobile))==1 and call('Balance')==66000 and call('HouseState',1)==2
 assert call('DllMainCRTStartup',0,0,0)==1
-print('PASS PE64 / no imports / self-test / browser TOML -> 192 slots / rollback / offer / projection')
+print('PASS PE64 / Kernel32 file API only / self-test / browser TOML -> 192 slots / rollback / offer / projection')

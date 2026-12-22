@@ -67,4 +67,4 @@ $('sdk').onclick=()=>{
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),10000);
  tell('Plan exporté pour la passerelle facultative. Les achats restent fictifs.')
 };
-resetOffer('Approche-toi à 3 m ou moins. Les achats ne durent que cette session.');
+resetOffer('Approche-toi à 3 m ou moins. Chaque bien a son propre plan.');

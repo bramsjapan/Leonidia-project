@@ -27,6 +27,18 @@ with sync_playwright() as pw:
         assert balance()==155000 and 'Cible' in p.inner_text('#projection')
         p.tap('#turn')
         assert p.evaluate('get(0)[4]')==15
+        p.select_option('#objects','0')
+        before=p.evaluate('get(0)')
+        p.tap('#swap')
+        p.fill('#q','chaise')
+        p.tap('#list div:first-child button:first-child')
+        after=p.evaluate('get(0)')
+        assert before[0]!=after[0] and before[1:]==after[1:]
+        p.tap('#undo')
+        assert p.evaluate('get(0)')==before
+        p.tap('#swap')
+        p.select_option('#objects','1')
+        assert p.locator('#swapNotice').is_hidden()
         p.tap('#market button:nth-child(3)')
         p.tap('#buy')
         assert balance()==155000 and 'insuffisant' in p.inner_text('#notice')
@@ -48,7 +60,35 @@ with sync_playwright() as pw:
         with p.expect_download() as dl:p.tap('#save')
         dl.value.save_as('out/plan.json')
         assert p.evaluate('snapshot()')==json.loads(Path('out/plan.json').read_text())
+        with p.expect_download() as dl:p.tap('#session')
+        dl.value.save_as('out/mobile.lnd')
+        p.on('dialog',lambda dialog:dialog.accept())
+        p.reload()
+        assert balance()==66000 and p.evaluate('e.HouseState(1)')==2
+        assert p.evaluate('snapshot()')==json.loads(Path('out/plan.json').read_text())
+        # Damage the most recent copy. The previous transaction is still valid.
+        p.evaluate("localStorage.setItem(cacheKey+(serial%2),'corrupt')")
+        p.reload()
+        assert balance()==30000 and p.evaluate('e.HouseState(1)')==2
+        p.tap('#resetVisit')
+        assert balance()==200000 and p.evaluate('e.HouseState(1)')==1
+        p.set_input_files('#file','out/mobile.lnd')
+        p.wait_for_function('e.Balance()===66000')
+        assert p.evaluate('e.HouseState(1)')==2
+        p.set_input_files('#file','out/test-field.lnd')
+        p.wait_for_function("document.getElementById('notice').textContent.includes('PC import')")
+        assert balance()==66000 and p.evaluate('e.HouseState(0)')==1
+        assert '200 × 90 × 70' in p.inner_text('#bounds')
+        assert p.locator('#scene rect[stroke-dasharray]').count()>=3
+        old=p.evaluate('snapshot()')
+        bad=bytearray(Path('out/mobile.lnd').read_bytes())
+        bad[35]^=1
+        p.set_input_files('#file',dict(name='corrupt.lnd',mimeType='application/octet-stream',buffer=bytes(bad)))
+        p.wait_for_function("document.getElementById('cache').textContent.includes('invalide')")
+        assert balance()==66000 and p.evaluate('snapshot()')==old
+        p.reload()
+        assert p.evaluate('snapshot()')==old and '200 × 90 × 70' in p.inner_text('#bounds')
         assert not errors,errors
-        print('PASS Chromium',width,'offer / distance / buy / sell / move / TOML / JSON')
+        print('PASS Chromium',width,'offer / distance / buy / sell / move / TOML / JSON / session / backup / PC measurements')
         p.close()
     browser.close()

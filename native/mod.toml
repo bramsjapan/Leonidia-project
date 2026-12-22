@@ -1,6 +1,6 @@
 id = "leonida"
 name = "Leonida - visite test"
-version = "0.4.0"
+version = "0.5.0"
 api = 1
 entry = "Leonida.dll"
 games = ["1794606036"]
