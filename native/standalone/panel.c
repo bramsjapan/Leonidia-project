@@ -33,6 +33,7 @@ static void floor_plan(HDC dc){
         }
     }
 }
+#include "visit_panel.c"
 static void paint(HDC dc,HFONT title,HFONT body){
     wchar_t s[96];
     Item a=active_item();
@@ -45,10 +46,11 @@ static void paint(HDC dc,HFONT title,HFONT body){
     SelectObject(dc,title);
     TextOutW(dc,23,47,lots[menu.lot],(int)wcslen(lots[menu.lot]));
     SelectObject(dc,body);
+    if(menu.tour){paint_visit(dc,count);SelectObject(dc,old);return;}
     swprintf(s,96,L"%d $   ·   %d / %d objets",Quote(menu.lot),count,LIMIT);
     label(dc,24,92,266,s,LIGHT,0);
     label(dc,24,122,266,L"Plan local   ·   10 × 8 m",MUTED,0);
-    label(dc,24,150,266,menu.dirty?L"Modifications à enregistrer":L"Autonome   /   A1",menu.dirty?GOLD:MUTED,0);
+    label(dc,24,150,266,menu.dirty?L"Modifications à enregistrer":L"Autonome   /   A2",menu.dirty?GOLD:MUTED,0);
     floor_plan(dc);
     for(int i=0;i<ROWS;i++){
         int y=192+29*i+(i>=CATEGORY?9:0)+(i>=UNDO?9:0),focus=menu.row==i;
@@ -69,7 +71,7 @@ static void paint(HDC dc,HFONT title,HFONT body){
     }
     rect(dc,15,653,482,1,RGB(54,73,86));
     label(dc,24,660,460,menu.notice?menu.notice:L"↑ ↓   Naviguer      ← →   Modifier      Entrée   Valider",menu.notice?GOLD:LIGHT,0);
-    label(dc,24,688,460,L"Accueil   Fermer     ·     Page ↑ ↓   Sauter 10 références",MUTED,0);
+    label(dc,24,688,460,L"Fin   Biens   ·   Accueil   Fermer   ·   Page ↑ ↓   ±10",MUTED,0);
     SelectObject(dc,old);
 }
 static HFONT font(int size,int weight){

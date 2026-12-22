@@ -1,6 +1,6 @@
 """Windows x64, Python 3.11+ and Zig 0.13. No SDK runtime or game required."""
 from pathlib import Path
-import os, shutil, subprocess, sys, tempfile, hashlib
+import os, shutil, subprocess, sys, tempfile, hashlib, zipfile
 
 base = Path(__file__).resolve().parent
 os.chdir(base)
@@ -9,7 +9,7 @@ out = base / "out"
 subprocess.run([sys.executable, "prepare.py"], check=True)
 cc = [os.environ.get("ZIG", "zig"), "cc", "-target", "x86_64-windows-gnu",
       "-O2", "-Wall", "-Wextra", "-Werror", "-s", "-Iout"]
-dll = "Leonida-A1.dll"
+dll = "Leonida-A2.dll"
 host = "test-standalone.exe"
 with tempfile.TemporaryDirectory(dir=out, prefix="test-") as tmp:
     stage = Path(tmp)
@@ -25,4 +25,12 @@ with tempfile.TemporaryDirectory(dir=out, prefix="test-") as tmp:
         if (stage/"surface.bgra").exists():
             shutil.copyfile(stage/"surface.bgra", out/"surface.bgra")
     os.replace(stage/dll, out/dll)
-print(dll, hashlib.sha256((out/dll).read_bytes()).hexdigest())
+digest = hashlib.sha256((out/dll).read_bytes()).hexdigest()
+print(dll, digest)
+with zipfile.ZipFile(out/"Leonida-A2-Win64.zip", "w", zipfile.ZIP_DEFLATED) as package:
+    package.write(out/dll, dll)
+    package.writestr("SHA256.txt", f"{digest}  {dll}\n")
+    package.write(base/"standalone"/"README.md", "GUIDE.md")
+    for path in (base/"standalone"/"GTAVIMap-LICENSE.txt",
+                 base.parent/"v03"/"Kerosene-LICENSE", base.parent/"v03"/"VISE-LICENSE"):
+        package.write(path, "licences/"+path.name)

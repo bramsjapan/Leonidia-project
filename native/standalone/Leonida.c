@@ -45,7 +45,7 @@ static int draw(HWND panel,POINT origin,RECT area){
     return ok;
 }
 static int key_edge(int reset){
-    static const int keys[]={VK_HOME,VK_UP,VK_DOWN,VK_LEFT,VK_RIGHT,VK_PRIOR,VK_NEXT,VK_RETURN};
+    static const int keys[]={VK_HOME,VK_UP,VK_DOWN,VK_LEFT,VK_RIGHT,VK_PRIOR,VK_NEXT,VK_RETURN,VK_END};
     static unsigned prev;
     unsigned bits=0;
     int event=0;
@@ -64,7 +64,7 @@ static DWORD WINAPI run_panel(void *module){
     RECT bounds={0};
     MSG msg;
     if(parse_plan(initial)){
-        reset_menu();
+        reset_menu();restore_book(1);
         for(;;){
             while(PeekMessageW(&msg,NULL,0,0,PM_REMOVE)){
                 if(msg.message==WM_QUIT)goto done;
@@ -84,9 +84,11 @@ static DWORD WINAPI run_panel(void *module){
                 if(key)command(key,now);
                 if(key==VK_HOME&&menu.visible)key_edge(1);
                 int expired=menu.armed>=0&&now>=menu.until;
-                if(expired){menu.armed=-1;menu.notice=NULL;}
+                if(expired){menu.armed=-1;menu.notice=NULL;CancelVisit();}
+                int refresh=menu.visible&&menu.tour&&now>=refresh_at;
+                if(refresh)refresh_player(now);
                 if(!menu.visible&&panel){DestroyWindow(panel);panel=NULL;}
-                if(menu.visible&&(!panel||key||expired||!EqualRect(&area,&bounds)||pos.x!=prev.x||pos.y!=prev.y)){
+                if(menu.visible&&(!panel||key||expired||refresh||!EqualRect(&area,&bounds)||pos.x!=prev.x||pos.y!=prev.y)){
                     if(!panel)panel=CreateWindowExW(WS_EX_LAYERED|WS_EX_TRANSPARENT|WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW,
                         L"STATIC",L"",WS_POPUP,0,0,0,0,w,NULL,module,NULL);
                     if(panel&&draw(panel,pos,area)){

@@ -1,4 +1,4 @@
-name: Leonida A1 Windows
+name: Leonida A2 Windows
 on:
   push:
     branches: [native/autonome]
@@ -34,3 +34,10 @@ jobs:
           "ZIG=$dir\ziglang\zig.exe" >> $env:GITHUB_ENV
       - name: Build DLL and run the isolated Windows tests
         run: python native/build_standalone.py
+      - name: Archive the tested prototype for manual testing
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: Leonida-A2-Win64
+          path: native/out/Leonida-A2-Win64.zip
+          retention-days: 14
+          if-no-files-found: error

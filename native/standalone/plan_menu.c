@@ -1,4 +1,4 @@
-/* Private session, owned by the UI thread. No GTA memory, script or wallet. */
+/* Private session, owned by the UI thread. No game writes or GTA wallet. */
 #define DllMainCRTStartup LeonidaCoreInit
 #include "../portable.c"
 #undef DllMainCRTStartup
@@ -10,6 +10,7 @@
 static HMODULE plan_module;
 #define LEONIDA_STANDALONE
 #include "../storage.c"
+#include "player.c"
 
 #define LEN(a) ((int)(sizeof(a)/sizeof((a)[0])))
 static const char initial[]=
@@ -29,7 +30,7 @@ static const wchar_t *titles[ROWS]={
     L"Retirer du plan",L"Annuler",L"Rétablir",L"Enregistrer les plans",L"Recharger les plans"
 };
 typedef struct {
-    int lot,slot[HOMES],page,index,row,dirty,armed,visible;
+    int lot,slot[HOMES],page,index,row,dirty,armed,visible,tour,choice;
     ULONGLONG until;
     const wchar_t *notice;
 } Menu;
@@ -46,7 +47,9 @@ static void select_item(int step){
     *s=origin;
 }
 static void reset_menu(void){
-    menu=(Menu){.armed=-1};
+    CancelVisit();
+    menu=(Menu){.armed=-1,.tour=1};
+    refresh_at=0;
     for(int i=0;i<HOMES;i++){
         menu.lot=i;
         if(!active_item().model)select_item(1);
@@ -54,6 +57,7 @@ static void reset_menu(void){
     menu.lot=0;
 }
 static void close_menu(void){
+    CancelVisit();refresh_at=0;
     menu.visible=0;menu.armed=-1;menu.notice=NULL;
 }
 static void changed(void){
@@ -88,14 +92,21 @@ static void edit(int row,int d){
     if(SetItem(menu.lot,slot,a.model,a.x,a.y,a.z,a.yaw))changed();
     else menu.notice=L"Hors limites ou point occupé";
 }
+#include "tour.c"
 static void command(int k,ULONGLONG now){
     int r=menu.row,prior=menu.armed;
     menu.armed=-1;menu.notice=NULL;
     if(k==VK_HOME){
-        if(menu.visible)close_menu();else menu.visible=1;
+        if(menu.visible)close_menu();
+        else {menu.visible=1;refresh_at=0;}
         return;
     }
     if(!menu.visible)return;
+    if(k==VK_END){
+        CancelVisit();menu.tour=!menu.tour;refresh_at=0;
+        return;
+    }
+    if(menu.tour){tour_command(k,prior,now);return;}
     if(k==VK_UP||k==VK_DOWN){
         menu.row=(r+ROWS+(k==VK_UP?-1:1))%ROWS;return;
     }
@@ -136,7 +147,7 @@ static void command(int k,ULONGLONG now){
             return;
         }
         if(r==LOAD){
-            reset_menu();menu.visible=1;
+            reset_menu();menu.visible=1;menu.tour=0;
             menu.notice=state==2?L"Copie précédente récupérée":L"Plans restaurés";
         }else {menu.dirty=0;menu.notice=L"Plans enregistrés";}
         return;

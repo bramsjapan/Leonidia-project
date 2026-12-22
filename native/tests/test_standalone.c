@@ -9,7 +9,7 @@ typedef int (*Query)(void);
 static int check_library(void){
     /* Non-game processes must only run the 0.6 self-test. */
     wchar_t path[1024];
-    DWORD n=GetFullPathNameW(L"Leonida-A1.dll",LEN(path),path,NULL);
+    DWORD n=GetFullPathNameW(L"Leonida-A2.dll",LEN(path),path,NULL);
     assert(n&&n<LEN(path));
     HMODULE dll=LoadLibraryW(path);
     if(!dll){
@@ -31,6 +31,7 @@ static void test_menu(void){
     reset_menu();
     press(LOT,VK_RIGHT);assert(menu.lot==0);
     command(VK_HOME,0);assert(menu.visible);
+    command(VK_END,0);assert(!menu.tour);
     command(VK_UP,1);assert(menu.row==LOAD);
     command(VK_DOWN,2);assert(menu.row==LOT);
     command(VK_RIGHT,3);assert(menu.lot==1);
@@ -91,8 +92,9 @@ static void test_surface(void){
     assert(f&&fwrite(pixels,4,WIDTH*HEIGHT,f)==WIDTH*HEIGHT&&!fclose(f));
     SelectObject(dc,old);DeleteObject(buffer);DeleteObject(title);DeleteObject(body);DeleteDC(dc);
 }
+#include "test_tour.h"
 int main(void){
-    test_menu();test_disk();test_surface();
+    test_menu();test_disk();test_tour();test_surface();
     puts("PASS host filter, 4774 models, edit, undo, A/B recovery, offscreen panel");
     if(!check_library())return 2;
     puts("PASS Win64 DLL");
