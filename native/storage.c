@@ -2,19 +2,30 @@
  * No GTA story-save access. File names never come from the plan or user text. */
 enum { FILE_ERROR=-1, MISSING=0, BAD_FILE=-2 };
 static const char *slot_name(int slot){
+#ifdef LEONIDA_STANDALONE
+    return slot==0?"Leonida-Plan-A.lnd":slot==1?"Leonida-Plan-B.lnd":"Leonida-Plan.tmp";
+#else
     return slot==0?"Leonida-A.lnd":slot==1?"Leonida-B.lnd":"Leonida-write.tmp";
+#endif
 }
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
 static int file_path(int slot,wchar_t *out){
+#ifdef LEONIDA_STANDALONE
+    DWORD n=GetModuleFileNameW(plan_module,out,480);
+    if(!n||n>=480)return 0;
+    while(n&&out[n-1]!=L'\\')n--;
+    if(!n)return 0;
+#else
     if(!sdk->mod_dir)return 0;
     const char *root=sdk->mod_dir(me);
     if(!root || !root[0])return 0;
     int n=MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,root,-1,out,480);
     if(n<4 || out[1]!=L':' || (out[2]!=L'/'&&out[2]!=L'\\'))return 0;
     out[n-1]=L'\\';
+#endif
     for(const char *p=slot_name(slot);*p;p++)out[n++]=(wchar_t)*p;
     out[n]=0;return 1;
 }
