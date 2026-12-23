@@ -1,0 +1,58 @@
+name: Leonida Toolz T1
+on:
+  push:
+    branches: [native/toolz]
+    paths: ['toolz/**', '.github/workflows/toolz.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  win64:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Test movement and saves without the game
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake -S toolz -B toolz/out -A x64
+          cmake --build toolz/out --config Release
+          ctest --test-dir toolz/out -C Release --output-on-failure
+      - name: Verify the ViceHook 0.29.2 release and build the x64 plugin
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $url = 'https://github.com/0x000NULL/vicehook/releases/download/v0.29.2/ViceHook-0.29.2-windows-x64.zip'
+          $zip = Join-Path $env:RUNNER_TEMP 'vh.zip'
+          $vh = Join-Path $env:RUNNER_TEMP 'vh'
+          Invoke-WebRequest "$url.sha256" -OutFile "$zip.sha256"
+          Invoke-WebRequest $url -OutFile $zip
+          $expected = (Get-Content "$zip.sha256" -Raw).Split(' ')[0]
+          if ($expected -ne 'b259d1b9e0b840665075d0ab5bfd0a53a9cb8e09b28ffa24d266009676b8dd56' -or
+              (Get-FileHash $zip).Hash -ne $expected) { throw 'Unexpected release archive' }
+          Write-Host "Release archive $expected"
+          Expand-Archive $zip $vh
+          if ((Get-FileHash "$vh/bin/ViceHook.dll").Hash -ne '46392d8109bb86ebf2135725b2ad0a5aefc13c855d362841b74a8f68cbeb6db0') { throw 'Unexpected ViceHook.dll' }
+          cmake -S toolz -B toolz/out "-DVH=$vh" -DTOOLZ_TEST_HOST=ON
+          cmake --build toolz/out --config Release --target toolz_host
+          ctest --test-dir toolz/out -C Release -R plugin_load -V --output-on-failure
+          $pkg = 'toolz/out/package'
+          New-Item -ItemType Directory -Path "$pkg/ViceHook" -Force | Out-Null
+          Copy-Item "$vh/bin/ViceHook.dll","$vh/LICENSE","$vh/NOTICE.md" "$pkg/ViceHook/"
+          Copy-Item 'toolz/out/Release/LeonidaToolz.asi','toolz/README.md' "$pkg/"
+          Push-Location $pkg
+          'LeonidaToolz.asi','ViceHook/ViceHook.dll' | ForEach-Object {
+            "$((Get-FileHash $_).Hash)  $_"
+          } | Tee-Object -FilePath SHA256.txt
+          Pop-Location
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Leonida-Toolz-T1-Win64
+          path: toolz/out/package/
+          retention-days: 14
+          if-no-files-found: error
