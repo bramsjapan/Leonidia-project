@@ -50,12 +50,12 @@ struct Travel {
     bool active()const{return mode!=Mode::idle;}
     template<class Game> void begin(Game& g,Point dest,bool fly,bool known,Time now){
         if(active()||!g.available()){message="A pied, au sol, en mode libre";return;}
-        Point start=g.position();
-        if(!valid(start)||(!fly&&!valid(dest))){message="Position invalide";return;}
-        from=start;stable=0;probe=0;exact=known;leavingFlight=false;
+        Point origin=g.position();
+        if(!valid(origin)||(!fly&&!valid(dest))){message="Position invalide";return;}
+        from=origin;stable=0;probe=0;exact=known;leavingFlight=false;
         g.freeze(true);
         if(fly){
-            mode=Mode::flight;g.collide(false);target=start;message="Vol libre";return;
+            mode=Mode::flight;g.collide(false);target=origin;message="Vol libre";return;
         }
         mode=Mode::stream;target=dest;deadline=now+24000;
         target.z=known?dest.z:std::max(150.f,dest.z+60.f);

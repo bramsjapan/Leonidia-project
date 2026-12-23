@@ -33,12 +33,14 @@ jobs:
           Invoke-WebRequest "$url.sha256" -OutFile "$zip.sha256"
           Invoke-WebRequest $url -OutFile $zip
           $expected = (Get-Content "$zip.sha256" -Raw).Split(' ')[0]
-          if ((Get-FileHash $zip).Hash -ne $expected) { throw 'Unexpected release archive' }
+          if ($expected -ne 'b259d1b9e0b840665075d0ab5bfd0a53a9cb8e09b28ffa24d266009676b8dd56' -or
+              (Get-FileHash $zip).Hash -ne $expected) { throw 'Unexpected release archive' }
           Write-Host "Release archive $expected"
           Expand-Archive $zip $vh
           if ((Get-FileHash "$vh/bin/ViceHook.dll").Hash -ne '46392d8109bb86ebf2135725b2ad0a5aefc13c855d362841b74a8f68cbeb6db0') { throw 'Unexpected ViceHook.dll' }
-          cmake -S toolz -B toolz/out "-DVH=$vh"
-          cmake --build toolz/out --config Release --target LeonidaToolz
+          cmake -S toolz -B toolz/out "-DVH=$vh" -DTOOLZ_TEST_HOST=ON
+          cmake --build toolz/out --config Release --target toolz_host
+          ctest --test-dir toolz/out -C Release -R plugin_load -V --output-on-failure
           $pkg = 'toolz/out/package'
           New-Item -ItemType Directory -Path "$pkg/ViceHook" -Force | Out-Null
           Copy-Item "$vh/bin/ViceHook.dll","$vh/LICENSE","$vh/NOTICE.md" "$pkg/ViceHook/"

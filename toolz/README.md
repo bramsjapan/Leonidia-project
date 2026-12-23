@@ -37,6 +37,8 @@ Avec CMake 3.21+ et MSVC x64, extraire la version indiquée de ViceHook. Depuis 
     cmake --build toolz/out --config Release
     ctest --test-dir toolz/out -C Release --output-on-failure
 
-Sans VH, seuls les tests portables sont produits. Le workflow vérifie l’archive et l’empreinte de la DLL tierce, sans lancer celle-ci. Une empreinte confirme l’identité du fichier, sans garantir son innocuité. Toolz T1 est une nouvelle compilation non signée.
+Sans VH, seuls les tests portables sont produits. Le workflow vérifie l’archive et l’empreinte de la DLL tierce, sans lancer celle-ci. Avec l’option TOOLZ_TEST_HOST activée, le test charge le vrai fichier .asi face à une API factice isolée dans le dossier test-only. Ne jamais installer les fichiers de test. L’archive distribuée inclut uniquement la DLL tierce vérifiée et le plugin de production avec leurs notices. Une empreinte confirme l’identité du fichier, sans garantir son innocuité. Toolz T1 est une nouvelle compilation non signée.
+
+Si F6 ne répond pas, chercher « Leonida Toolz T1 » dans ViceHook.log à côté de la DLL. Le journal indique le démarrage du script ou le refus d’une version incompatible. En cas de problème, communiquer seulement ces lignes et masquer les chemins personnels.
 
 Sources des repères indicatifs à vérifier en jeu — [places.json](https://github.com/michaelpopi1/GTA-VI-Rich-Presence/blob/main/places.json) et [landmarks.h](https://github.com/0x000NULL/vicehook/blob/v0.29.2/menu/landmarks.h). API [ViceHook](https://github.com/0x000NULL/vicehook) sous licence MIT. Wrappers C++ générés par ViceHook d’après [GTA VI NativeDB de ScriptHook VI](https://github.com/modpapi/scripthook-vi), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Voir aussi ViceHook/NOTICE.md dans le paquet.

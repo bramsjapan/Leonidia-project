@@ -172,7 +172,11 @@ static void paint(Time now){
 }
 static void cleanup(){trip.emergency(game);}
 static void run(){
-    if(getGameVersion()!=1794606036u)return;
+    if(getGameVersion()!=1794606036u){
+        logLine("Leonida Toolz T1: version incompatible, module inactif");
+        return;
+    }
+    logLine("Leonida Toolz T1: F6 menu / F3 NoClip");
     wchar_t path[1024];
     DWORD size=GetModuleFileNameW(self,path,1024);
     if(size&&size<1024){
@@ -209,8 +213,8 @@ static void run(){
                     if(mouseOk&&wheel!=mouse.wheel)speed=std::clamp(speed+(mouse.wheel>wheel?1:-1),0,4);
                     if(right||left)speed=std::clamp(speed+(right?1:-1),0,4);
                     float yaw=CAM::GET_GAMEPLAY_CAM_ROT(2).z;
-                    trip.target=step(trip.target,yaw,(down('Z')||down('W'))-down('S'),
-                        down('D')-(down('Q')||down('A')),down(VK_SPACE)-down(VK_CONTROL),
+                    trip.target=step(trip.target,yaw,float((down('Z')||down('W'))-down('S')),
+                        float(down('D')-(down('Q')||down('A'))),float(down(VK_SPACE)-down(VK_CONTROL)),
                         speeds[speed]*(down(VK_SHIFT)?3.f:1.f),dt);
                 }
             }

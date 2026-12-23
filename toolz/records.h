@@ -27,8 +27,8 @@ inline unsigned doors(const uint8_t* p,size_t bytes,Homes& result){
             home={float(get<double>(p+i+1)),float(get<double>(p+i+9)),float(get<double>(p+i+17))};
             if(!valid(home))return 0;
         }
-        int count=p[i+41];i+=42;
-        for(int k=0;k<count;k++){
+        int items=p[i+41];i+=42;
+        for(int k=0;k<items;k++){
             if(i+18>bytes-4||p[i+17]>1)return 0;
             i+=18+12*p[i+17];
         }
